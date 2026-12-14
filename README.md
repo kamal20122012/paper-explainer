@@ -1,6 +1,6 @@
 # Paper Explainer
 
-A Claude Code plugin that turns a research paper into a narrated, animated, 3Blue1Brown-style deep dive.
+A Claude Code plugin that turns a research paper into a narrated, animated deep dive that a newcomer can follow.
 
 ![Demo: clips from the Score SDE explainer the plugin made](docs/demo.gif)
 

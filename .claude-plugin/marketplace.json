@@ -10,7 +10,7 @@
     {
       "name": "paper-explainer",
       "source": "./",
-      "description": "Turn any research paper into a narrated, 3Blue1Brown-style animated deep dive."
+      "description": "Turn any research paper into a narrated, animated deep dive."
     }
   ]
 }
