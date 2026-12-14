@@ -11,7 +11,8 @@ Read first:
 - ${CLAUDE_PLUGIN_ROOT}/skills/manim-scene-craft/SKILL.md (API, components, layout rules, traps)
 - ${CLAUDE_PLUGIN_ROOT}/skills/visual-critique/SKILL.md (how you will review)
 - The project's `storyboard.yaml` (your scenes' beats and `colors:`) and `analysis.md`
-- One finished scene for style, e.g. ${CLAUDE_PLUGIN_ROOT}/examples/attention/scenes/s01_hook.py
+- For style: ${CLAUDE_PLUGIN_ROOT}/examples/xy-model/scenes/ (a shared kit.py with HOME_* positions,
+  handoffs.py, and scenes using the camera, e.g. s07_flat.py)
 
 For each scene id you were given:
 1. If the file doesn't exist, run `explainer scaffold <project> <scene_id>` to get a stub

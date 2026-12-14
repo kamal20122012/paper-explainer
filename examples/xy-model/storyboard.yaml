@@ -1,0 +1,489 @@
+slug: xy-manifold-diffusion
+title: "Needles on a Circle: teaching an AI the physics of a 2D magnet"
+paper: "2602.07548"
+voice: am_michael
+# v2 (2026-12-09): revised from review/storyboard.v1.yaml after review/intuition-critic.v1.md and viewer
+# feedback ("starts are nailed, then it gets jargon-y"). Same 13 scene ids/files/classes; engineering
+# asides moved to MUTED labels; every scene opens on the grid; glossary added.
+
+# Color is vocabulary: one concept, one hue, whole video.
+colors:
+  spin: SAND            # every compass needle (spin) on the grid, and the single zoomed needle A / B
+  vortex: RED           # vortices (+1 turn) and their markers (matches paper Fig. 7 red)
+  antivortex: BLUE      # antivortices (-1 turn) and their markers (matches paper Fig. 7 blue)
+  heat: ORANGE          # temperature: the thermometer, jostling wiggles, the energy "jiggle meter", heat capacity labels
+  noise: PURPLE         # diffusion noise: random kicks, noise level sigma readout, scrambled grids
+  score: YELLOW         # the score: every "which way to turn" arrow, tug arrows, the network's output arrow
+  manifold: TEAL        # the circle each needle lives on, the dial, the glued square and the torus
+  offcircle: PINK       # ONLY the flat-space arrow component pointing back onto the circle (the "wasted effort")
+  ours: GREEN           # the paper's manifold-aware model results (matches the paper's green curves)
+  truth: INK            # neutral: Monte Carlo reference curves (the paper's black curves), shown white
+  system: INK           # neutral: axes, the network box, equations, quote cards, step counters
+  compute: INK          # neutral: step counters, "50 polish steps" counter
+  baseline: MUTED       # the flat-space DDPM model and the ODE-only sampler in charts and labels; also all aside labels
+  # Rules:
+  # - Needles are ALWAYS SAND line-arrows with a small head; never recolor a needle to show a concept, add a marker or halo instead.
+  # - Arrows that mean "turn this needle" are ALWAYS YELLOW curved arrows hugging the TEAL circle.
+  # - PINK appears only for the in/out part of the flat-space arrow: flat, blowup, the crossed-out ghost in circle and build, the close recap.
+  # - Never use RED or BLUE for "bad/good"; they mean vortex / antivortex only.
+  # - Paper figures shown directly keep their own colors (the paper's light-blue DDPM curve is NOT antivortex); overlay our own MUTED label "flat-space model" on it.
+  # - All grids we draw are illustrations we construct; caption them "illustration" the first time in each scene. Model outputs appear only as paper figures.
+  # - All engine: manim. The torus in s09 uses manim ThreeDScene (no Blender).
+  # - Camera: zoom with self.focus(mob, zoom=...) / self.unfocus() on the SAME grid object; never swap in a bigger copy.
+  # - Asides (technical names) are small MUTED labels, never narrated: BKT, Boltzmann, susceptibility, denoising score matching,
+  #   wrapped normal, U-Net, circular padding, ODE/RK3, MALA, the T = 1 rescaling trick, 147 noise levels.
+  # - Each scene has exactly one beat whose visual starts "DELIGHT:": give it the hold (0.8-1 s still) and no competing labels.
+
+running_example: "An 8 x 8 grid of compass needles (the XY model at grid size 8, one of the paper's own test sizes) holding one bound vortex-antivortex pair, with a featured neighbour pair A and B."
+# LOCK (every scene reuses exactly these; toy construction, labeled as ours):
+#   Grid: 8 x 8 sites, (col c, row r), c, r in 0..7, origin bottom-left, edges wrap around (periodic). Needle length 0.8 cell.
+#   Angles in degrees, 0 = pointing right, counterclockwise positive. Temperature in units where J = kB = 1.
+#   COLD grid ("temperature 0.8", illustration):
+#     theta(c, r) = atan2(r - 3.5, c - 2.5) - atan2(r - 3.5, c - 4.5)   (degrees, mod 360)
+#                   + jitter: np.random.default_rng(8).uniform(-10, 10, (8, 8)), array indexed [c, r]
+#     then override: needle A at (6, 6) = 350 deg, needle B at (7, 6) = 10 deg.
+#     Vortex (RED, +1 turn) centred on square (2.5, 3.5); antivortex (BLUE, -1 turn) on square (4.5, 3.5). They are 2 cells apart ("bound").
+#     Coder must compute the winding of every square (sum of neighbour differences wrapped to (-180, 180], divided by 360)
+#     and draw markers only where computed; assert exactly these two are found (verified: [(2.5, 3.5, +1), (4.5, 3.5, -1)]).
+#   HOT grid ("temperature 1.3", illustration): theta = np.random.default_rng(13).uniform(0, 360, (8, 8)), indexed [c, r].
+#     Computed windings (verified): 10 vortices, 10 antivortices. Show these counts. A and B are not featured here.
+#   FROZEN grid ("temperature near 0"): every needle at 0 deg.
+#   Featured bond A-B: A = 350, B = 10. True angle gap 20 deg (not 340). Bond energy = -cos(20 deg) = -0.94.
+#   Bonds on the wrapped 8 x 8 grid: 2 x 64 = 128.
+#   Loop square for the vortex walk: corners (2,3) -> (3,3) -> (3,4) -> (2,4) -> back, around the vortex centre (2.5, 3.5).
+#   Needle A as a point in flat space: tip (cos 350, sin 350) = (0.985, -0.174) on the unit TEAL circle; B's tip (0.985, 0.174).
+#     Flat noise kick (illustration): to (1.25, -0.05), distance from centre 1.25 (off the circle).
+#     Circle noise kick (illustration): A turns +25 deg, from 350 to 15 (wraps past 0).
+#   Tug on A from B alone at temperature 0.8: sin(20 deg) / 0.8 = 0.43, counterclockwise (toward B). Arrow length only; number not spoken.
+#   Flat-space arrow near zero noise (schematic of 1/sigma): at sigma = 0.3, 0.1, 0.03, 0.01 the PINK in/out part has
+#     relative length 1, 3, 10, 30 (drawn clipped with a "x10" / "x30" tag); the YELLOW turning part stays the same length.
+#   Torus point for (A, B) = (350, 10) on the square [0, 360) x [0, 360) whose opposite edges are glued.
+#   Twist test (stiffness, s04): illustration only. Column c of the COLD grid gets an extra +c * 6 deg (0..42 deg across the grid).
+#   White-box twist (s12): rotate A through 0 -> 360 deg; watch B (7, 6) nearest neighbour, (7, 7) next-nearest (diagonal), (2, 1) distant.
+#   Global spin (s10): every needle of the COLD grid + 70 deg; energy readout unchanged.
+#   Paper scale: 64 x 64 grid = 4,096 needles (p. 1). Noise levels: 147, sigma from 0.01 to 3.0 (p. 5) -- on-screen MUTED only.
+#   Training data: Monte Carlo snapshots of the 64 x 64 grid, temperatures 0.1 to 1.9 (p. 5) -- on-screen MUTED only.
+#   Temperatures: cold 0.8, hot 1.3 (paper Fig. 3, p. 8). Model samples in Fig. 7: 0.895 and 1.0 (p. 11). Transition near 0.9.
+#   Polish (MALA): 50 steps (p. 6).
+#   THE JIGGLE: narration always says "the jiggle" (how much the energy varies from grid to grid). "heat capacity" is spoken
+#     exactly once (measure b2) and otherwise appears only as figure labels.
+#   Flat model's jiggle at 0.8: "roughly ten times too high" (analysis.md section 2, our read-off of Fig. 2, about 8.8 vs under 1).
+# HEADLINE NUMBERS (only these three as results; everything else is shown as paper figures or described in words):
+#   1. Scale: 64 x 64 grid = 4,096 angles, "a 4096-dimensional torus" (p. 1).
+#   2. Transition temperature, extrapolated to an infinite grid (Fig. 9, p. 12): with polish 0.893; without polish 0.871; Monte Carlo 0.902.
+#      Scale given in speech: 0.893 is within about 1% of 0.902 (1.0%); 0.871 is about 3% low (3.4%). Our arithmetic.
+#   3. Trained only on 64 x 64; sampled zero-shot at sizes 8, 16, 24, 32, 48 (p. 10, p. 12).
+
+anchor_words: [needle, needles, grid, grids, compass, dial, vortex, vortices, antivortex, swirl, swirls, "350", "a and b"]
+plain_words: [jiggle, jiggles, scramble, scrambling, rewind, rewinds, jostled, swirl, swirls, likelier, fiercer, nudge, nudges, donut, arcade, unbinding, randomness, generators, wobble, rerun]
+
+glossary:
+  - term: energy
+    plain: "how much the needles disagree with their neighbours, added up"
+    intuition: "a tidy grid is cheap, a messy grid is expensive"
+    weight: familiar
+    move: quiet-use
+    first: needles
+    aliases: []
+  - term: XY model
+    plain: "a grid of needles in a plane, where neighbours want to point the same way"
+    intuition: "you've been looking at one since the first frame; the name lands as an unspoken on-screen label only after the whole rule is built (it's the paper's title word, so viewers can search it)"
+    weight: support
+    move: callback
+    first: needles
+    aliases: []
+  - term: temperature
+    plain: "how hard the needles get shaken"
+    intuition: "the thermometer dial at the side of the grid; hotter means more jostling"
+    weight: familiar
+    move: quiet-use
+    first: temperature
+    aliases: [temperatures]
+  - term: transition
+    plain: "the temperature near 0.9 where the grid changes character"
+    intuition: "turn the heat knob to zero (only the tidy grid) and to very hot (every mess equally likely); somewhere between, the character flips"
+    weight: support
+    move: extremes
+    first: temperature
+    aliases: [transitions]
+  - term: vortex
+    plain: "a spot where the needles turn a full circle as you walk around one small square"
+    intuition: "walk around the square and the side dial makes one full turn; nudging needles can't undo it, only an opposite swirl can"
+    weight: support
+    move: puzzle
+    first: vortices
+    aliases: [vortices, antivortex, antivortices]
+  - term: stiffness
+    plain: "how hard the grid pushes back when you twist it"
+    intuition: "like a spring: a cool grid passes a twist along and resists; past 0.9 the spring goes slack. Breaks where a spring doesn't: the collapse is sudden, at one temperature."
+    weight: support
+    move: analogy
+    first: vortices
+    aliases: []
+  - term: average
+    plain: "add up the measurements and divide"
+    intuition: "a white tick in the middle of the dot cloud"
+    weight: familiar
+    move: quiet-use
+    first: measure
+    aliases: []
+  - term: heat capacity
+    plain: "how much the energy jiggles from one grid to the next (we say: the jiggle)"
+    intuition: "two piles of grids with the same average but different spread: only the right mix of calm and wild grids gets the spread right"
+    weight: key
+    move: contrast
+    first: measure
+    aliases: [specific heat]
+  - term: noise
+    plain: "random nudges added to every needle"
+    intuition: "the PURPLE kicks that scramble the grid; the noise level is how big the kicks are"
+    weight: familiar
+    move: quiet-use
+    first: diffusion
+    aliases: []
+  - term: score
+    plain: "an arrow at every needle saying which way to turn to make the grid more likely"
+    intuition: "for a clean grid it is just each neighbour tugging a needle toward itself, harder when it's colder"
+    weight: support
+    move: quiet-use
+    first: diffusion
+    aliases: [scores]
+  - term: flat space
+    plain: "treating each needle as a point with two plain coordinates on straight axes, with no wrap-around"
+    intuition: "try it on needle A: flat noise kicks its tip off the circle, so the rewind arrow gets a pointless second job"
+    weight: support
+    move: broken-version
+    first: flat
+    aliases: [flat-space]
+  - term: manifold-aware
+    plain: "noise, arrows and rewind all stay on the circles where the needles really live"
+    intuition: "the viewer is asked 'what would you try?' with needle A alone on its circle; the answer is to turn it, never stretch it"
+    weight: key
+    move: prediction
+    first: circle
+    aliases: [manifold]
+  - term: torus
+    plain: "the space of all possible angle combinations, where every angle wraps around"
+    intuition: "an old arcade screen: off the right edge, back on the left; off the top, back at the bottom. Gluing it into a donut shows the shape but stretches distances; the arcade screen is the faithful version"
+    weight: support
+    move: analogy
+    first: circle
+    aliases: [tori]
+  # Asides: on-screen MUTED labels only, never narrated.
+  - term: BKT transition
+    plain: "the physicists' name for vortex pairs coming apart"
+    intuition: "label beside the HOT grid"
+    weight: aside
+    move: quiet-use
+    first: vortices
+    aliases: [BKT, Berezinskii-Kosterlitz-Thouless]
+  - term: Boltzmann distribution
+    plain: "low-energy grids turn up more often; temperature sets how much more"
+    intuition: "label over the tidy/messy photo tallies"
+    weight: aside
+    move: quiet-use
+    first: temperature
+    aliases: [Boltzmann]
+  - term: susceptibility
+    plain: "how much the grid's overall direction jiggles"
+    intuition: "a small extra gauge on the clipboard; Fig. 12 thumbnail"
+    weight: aside
+    move: quiet-use
+    first: measure
+    aliases: []
+  - term: denoising score matching
+    plain: "the practice drill: nudge a real grid, ask the network to point back"
+    intuition: "label beside the drill on needle A"
+    weight: aside
+    move: quiet-use
+    first: diffusion
+    aliases: []
+  - term: circular padding
+    plain: "the network sees the grid's edges wrap around"
+    intuition: "TEAL links between column 7 and column 0"
+    weight: aside
+    move: quiet-use
+    first: build
+    aliases: []
+  - term: MALA
+    plain: "the polish: propose a small turn, check, keep or undo"
+    intuition: "label under the 50-step counter"
+    weight: aside
+    move: quiet-use
+    first: sample
+    aliases: [Metropolis-adjusted Langevin]
+
+scenes:
+  # ---------------------------------------------------------------- 1. puzzle
+  - id: hook
+    file: scenes/s01_hook.py
+    class: Hook
+    beats:
+      - say: "Here's a grid of tiny compass needles. It's how physicists picture a magnet."
+        visual: "Opening frame (no prior scene): the LOCK COLD 8x8 grid fades in needle by needle in reading order (LaggedStart, lag 0.05), SAND needles, centered and large. Faint INK dots mark sites. MUTED corner caption 'illustration'."
+      - say: "Suppose an AI drew it. Needles mostly agree, with a couple of swirls. It looks right. But is it right?"
+        visual: "A small INK robot-head icon slides in left; a pencil line draws from it to the grid. The two swirl regions around (2.5, 3.5) and (4.5, 3.5) get a soft white glow (no RED/BLUE yet). A '?' settles over the grid."
+      - say: "In physics, looks aren't the test. The measurements are: do they come out the same as the real thing?"
+        visual: "Beside the grid, an INK clipboard with four blank gauges: 'energy', 'energy jiggle', 'stiffness', 'vortices'. Each gauge needle twitches but stays blank."
+      - say: "And an AI trained the usual way can draw grids that look fine, yet get one measurement wrong by a lot."
+        visual: "The grid splits into two identical-looking grids that slide apart, labeled 'model A' and 'model B' (MUTED 'illustration'). Under B, the ORANGE 'energy jiggle' gauge swings far past its white 'real' tick; under A it settles on the tick."
+      - say: "This paper explains why, and the fix starts from one simple fact. Each needle's direction lives on a circle."
+        visual: "'model A' slides back to center and 'model B' fades. self.focus(needle A at (6, 6), zoom=4): the camera dives into the same grid object (no copy). A TEAL circle draws around A's pivot. DELIGHT: A's tip sweeps one full slow turn, drawing the TEAL circle behind it as it goes, and stops back at 350°. Hold 1 s. Caption 'Jha, 2026, arXiv 2602.07548'."
+      - say: "To get there, we need three things: how the needles behave, how this AI draws, and what goes wrong in between."
+        visual: "self.unfocus() back to the full grid (TEAL circle on A stays). Three INK chips line up below the grid: 'the magnet', 'the AI', 'the circle'. The first chip lights up. Exit frame = handoff end_of_hook(): grid at HOME center, needle A's TEAL circle, chips."
+
+  # ---------------------------------------------------------------- 2. one continuous zoom, one place
+  - id: needles
+    file: scenes/s02_needles.py
+    class: Needles
+    beats:
+      - say: "Start with one needle, A. It can point any way in the plane, so one angle says it all."
+        visual: "Carries from hook: same grid, same TEAL circle on A. Chips fade (0.4 s). All needles but A veil to 30%. self.focus(A, zoom=2.2). The TEAL circle grows ticks at 0, 90, 180, 270 and becomes A's dial; readout '350°' emerges from the tip."
+      - say: "It only feels its four nearest neighbours on the grid: up, down, left and right."
+        visual: "Four short INK links draw out from A to (5,6), (7,6), (6,5), (6,7); those four needles un-veil. Everything else stays dim."
+      - say: "Neighbours like to agree. Each pair of needles costs energy: minus one when aligned, plus one when opposite, a smooth curve in between."
+        visual: "A ghost copy of the left neighbour (5,6) rotates one full turn in place while the real needle stays; an INK bar 'energy' beside the pair rises to +1 when the ghost points opposite A and falls to −1 when aligned. The bar then morphs into a small plot of −cos over 0° to 360°, a dot tracking the ghost's angle difference; INK 'bond energy = −cos(θ₁ − θ₂)' above it."
+      - say: "Now A's right-hand neighbour, B. A reads 350 degrees, B reads 10. As plain numbers, that's 340 apart."
+        spoken: "Now A's right-hand neighbour, B. A reads three fifty degrees, B reads ten. As plain numbers, that's three forty apart."
+        visual: "Plot fades. B brightens with readout '10°'. A MUTED straight number line 0 to 360 unrolls below, dots at 350 and 10, a long bracket '340?'."
+      - say: "But on the dial they sit just 20 degrees apart: a bond energy of minus 0.94, nearly the best possible. Angles wrap around."
+        spoken: "But on the dial they sit just twenty degrees apart: a bond energy of minus zero point nine four, nearly the best possible. Angles wrap around."
+        visual: "DELIGHT: the number line curls up (ReplacementTransform) into A's TEAL dial; the dots at 350 and 10 slide around and land 20° apart across the 0° mark, a short arc '20°' snapping between them. Hold 1 s. INK readout 'bond energy = −cos 20° = −0.94'. A small TEAL tag 'wraps around' pins to the top-right corner and stays."
+      - say: "Add up all 128 bonds and you have the grid's energy. That's the whole model: needles that want to agree."
+        spoken: "Add up all one hundred twenty-eight bonds and you have the grid's energy. That's the whole model: needles that want to agree."
+        visual: "self.unfocus(). All 128 bonds (including wrap-around bonds drawn as short stubs at the edges) flash in a sweep; an INK running total counts up beside the grid. As the narration ends, its name lands as an INK label under the grid, unspoken: 'the XY model' (the name in the paper's title)."
+
+  # ---------------------------------------------------------------- 3. extremes: turn the knob
+  - id: temperature
+    file: scenes/s03_temperature.py
+    class: Temperature
+    beats:
+      - say: "If energy were all that mattered, every needle on our grid would line up perfectly. Heat stops that."
+        visual: "Carries from needles: same grid at HOME center, the 'XY model' label fades. Every needle turns smoothly to 0° (the FROZEN grid). An ORANGE thermometer emerges at the right edge, reading near 0."
+      - say: "Temperature means random shaking. The hotter it is, the harder every needle gets jostled."
+        visual: "The thermometer rises; every needle jitters around 0° with small ORANGE wiggle marks, the jitter growing with the reading."
+      - say: "Keep shaking and snap a photo now and then. Tidy, low-energy grids turn up more often than messy ones."
+        visual: "White camera-flash pulses over the grid; each flash drops a small snapshot into one of two piles at left, 'tidy' and 'messy', with tally bars. 'tidy' grows faster. MUTED label 'Boltzmann distribution: p ∝ e^(−E/T)'."
+      - say: "Turn the heat right down and you'd only catch the tidy grid. Crank it up and every mess shows up about as often."
+        visual: "Thermometer slides to near 0: the 'messy' bar shrinks to nothing. Then slides to the top: the two bars level off. The grid follows the thermometer live (frozen, then wild)."
+      - say: "In between, at a cool 0.8, neighbours mostly agree. That's our grid."
+        spoken: "In between, at a cool zero point eight, neighbours mostly agree. That's our grid."
+        visual: "Tally piles fade. Thermometer settles at '0.8'; the needles relax into the LOCK COLD grid; A and B get readouts '350°', '10°'."
+      - say: "At a hot 1.3, shaking wins, and the needles point every which way."
+        spoken: "At a hot one point three, shaking wins, and the needles point every which way."
+        visual: "Thermometer '1.3'; the needles turn (not crossfade) into the LOCK HOT grid. MUTED 'illustration'."
+      - say: "Somewhere near 0.9 the grid changes character. That's the transition, and it's a strange one."
+        spoken: "Somewhere near zero point nine the grid changes character. That's the transition, and it's a strange one."
+        visual: "DELIGHT: the thermometer scrubs back and forth across 0.9 three times, slowing each time, and the grid flips between orderly and wild with it, then rests at 0.8 (COLD grid). A small INK tick '≈ 0.9' stays on the thermometer. A '?' beside it."
+
+  # ---------------------------------------------------------------- 4. puzzle walk, then a felt spring
+  - id: vortices
+    file: scenes/s04_vortices.py
+    class: Vortices
+    beats:
+      - say: "Zoom into the cool grid and walk around one small square. When you're back, the needles have turned a full circle."
+        visual: "Carries from temperature: same COLD grid; the thermometer shrinks to a corner chip '0.8'. self.focus(square (2.5, 3.5), zoom=2.5). A white dot walks (2,3) → (3,3) → (3,4) → (2,4) → (2,3); a small TEAL side dial copies each needle's direction as the dot passes. DELIGHT: the side dial's pointer completes exactly 360° as the walker steps back onto its start; counter clicks 'turns: 1'. Hold."
+      - say: "That swirl is a vortex. Two squares over sits its mirror image, turning the other way: an antivortex."
+        visual: "RED marker fills square (2.5, 3.5) 'vortex +1'. One camera pan (self.focus on (4.5, 3.5)); the same walk ends at 'turns: −1'; BLUE marker 'antivortex −1'."
+      - say: "On a cool grid, vortices come in tight pairs, like dancers holding hands. On a hot grid they let go and wander. That's the transition near 0.9."
+        spoken: "On a cool grid, vortices come in tight pairs, like dancers holding hands. On a hot grid they let go and wander. That's the transition near zero point nine."
+        visual: "self.unfocus() to the full grid. A white elastic line ties RED to BLUE; it stretches slightly and snaps back. Then corner chip '1.3': Needles turn into the LOCK HOT grid; RED and BLUE markers appear at every computed square, no ties; counter 'vortices: 10, antivortices: 10'. MUTED labels 'BKT transition' and 'context: Nobel Prize in Physics 2016; not from the paper'."
+      - say: "Back on the cool grid, grab the left edge and twist. The needles pass it along, and the whole grid pushes back like a spring."
+        visual: "Chip '0.8'; needles turn back into the COLD grid. An INK handle grips column 0; the LOCK twist (column c gets +c·6°) ripples across left to right. At the right edge an INK spring compresses and an INK push-back arrow points against the handle."
+      - say: "Heat it past 0.9 and the push-back collapses; the grid barely resists. That push-back is its stiffness."
+        spoken: "Heat it past zero point nine and the push-back collapses; the grid barely resists. That push-back is its stiffness."
+        visual: "Chip slides to '1.3'; the spring goes slack and the push-back arrow shrinks to a stub. The spring's lengths at a few temperatures drop as dots onto small INK axes 'stiffness' vs 'temperature', tracing a curve that falls sharply near 0.9 (MUTED 'schematic'). The word 'stiffness' lands on the axis as the punchline."
+      - say: "Theory hands us a ruler, a straight line. The transition sits where stiffness drops through it. The AI will be tested on that crossing."
+        visual: "A dotted INK straight line rises across the plot (MUTED label 'Υ = 2T/π'); the crossing point gets a white ring 'transition'. Exit frame = end_of_vortices(): small stiffness plot right, COLD grid left."
+
+  # ---------------------------------------------------------------- 5. contrast, then the evidence of the problem
+  - id: measure
+    file: scenes/s05_measure.py
+    class: Measurements
+    beats:
+      - say: "So what must a fake grid get right? First, draw many grids like ours and take their average energy."
+        visual: "Carries from vortices: the stiffness plot morphs into the 'stiffness' gauge on the hook's clipboard (top right); the COLD grid stays left. Ten COLD-like mini-grids (fresh jitter, seeds 21 to 30) peel off the grid and each drops an energy dot onto an INK number line; a white tick marks the average. Gauge 'energy' fills."
+      - say: "Second, how much that energy jiggles from grid to grid. The paper's charts label it heat capacity. Here, it's just the jiggle."
+        visual: "An ORANGE bracket spans the dots' spread, labeled 'jiggle'. Small MUTED 'heat capacity = spread of energy ÷ (N T²)' under it. Gauge 'energy jiggle' fills."
+      - say: "Two piles of grids can sit at the same middle while one jiggles twice as much. The middle is easy to fake."
+        visual: "Contrast, side by side: two dot clouds with the same white tick; left with the right ORANGE spread, right twice as wide. Both labeled 'same average'."
+      - say: "Getting the jiggle right takes exactly the right mix of calm grids and wild ones. That's the hard test."
+        visual: "DELIGHT: the left cloud's dots flip into tiny mini-grids, calm ones near the middle and a few wild ones at the edges, then flip back into dots. Hold. Then, unnarrated, the 'stiffness' and 'vortices' gauges fill (tiny RED-BLUE pair icon on the latter) and a small MUTED extra gauge 'susceptibility' slides in."
+      - say: "Here's the warning from the start, made real. An AI trained the usual way gets the jiggle badly wrong whenever the grid is cool."
+        visual: "Clipboard shrinks to the top-left corner. paper/figures/p07_2.png (Fig. 2) emerges from the 'energy jiggle' gauge into the right two-thirds. Overlays: MUTED 'flat-space model' on the light-blue curve, GREEN 'this paper' on green, INK 'real simulation' on black."
+      - say: "At 0.8, where our grid sits, it's roughly ten times too high. The real curve stays low, with one gentle bump."
+        spoken: "At zero point eight, where our grid sits, it's roughly ten times too high. The real curve stays low, with one gentle bump."
+        visual: "ORANGE vertical line at T = 0.8 on the figure (figure_point); a vertical gap arrow from the black curve up to the light-blue points, tagged '≈ 10× (our reading of Fig. 2)'. MUTED 'Fig. 2, p. 7'."
+      - say: "Yet the same model gets the stiffness crossing fairly close. That's the trap: some tests pass while the physics is wrong."
+        visual: "paper/figures/p08_1.png (Fig. 4) slides in small, lower right; MUTED 'flat-space model' on the light-blue dashed curve, near the black curve; a white ring around the crossing. Caption 'Fig. 4, p. 8'. Exit: figures slide right, clipboard corner chip stays."
+
+  # ---------------------------------------------------------------- 6. question and answer
+  - id: diffusion
+    file: scenes/s06_diffusion.py
+    class: DiffusionInAMinute
+    beats:
+      - say: "How does this kind of AI draw? Take a real grid like ours and add noise: random nudges to every needle, over and over."
+        visual: "Carries from measure: figures exit right, the clipboard chip stays top-left, the COLD grid slides from left to HOME center. PURPLE kick marks on every needle; the grid scrambles over five steps. PURPLE readout 'noise level' rises. MUTED 'score-based generative model; same family as diffusion image generators'."
+      - say: "Scrambling is easy. Running it backwards, to real physics, is the hard part."
+        visual: "INK arrow left-to-right under the grid 'easy'; a second arrow right-to-left with '?'. The noise readout starts backward, then stalls."
+      - say: "What would help? A little arrow at every needle, saying which way to turn so the grid gets a bit more likely."
+        visual: "Arrows emerge from each scrambled needle: a small YELLOW curved arrow hugging each needle's pivot, clockwise or counterclockwise, varied lengths."
+      - say: "Follow those arrows, the paper's score, with a dash of randomness, and the scramble walks back to a fresh grid."
+        visual: "A small YELLOW label 'score' tags one arrow while the narration keeps going. Noise readout runs back down; needles turn along their arrows. DELIGHT: as the last needles settle, a fresh vortex-antivortex pair pops into place in a new spot (RED and BLUE markers bloom). Hold. MUTED 'illustration: a new grid, not a copy'."
+      - say: "For a clean grid we know the arrows: each neighbour tugs a needle toward itself. B tugs A a little toward 10 degrees."
+        spoken: "For a clean grid we know the arrows: each neighbour tugs a needle toward itself. B tugs A a little toward ten degrees."
+        visual: "Swap to the LOCK COLD grid (needles turn into it). self.focus(A and B, zoom=3). A YELLOW tug arrow on A, length ∝ sin 20° / 0.8, curves counterclockwise toward B. MUTED 'tug ∝ sin(angle gap) ÷ T'."
+      - say: "But the network isn't told that. It must learn the arrows from examples, at every noise level and temperature."
+        visual: "self.unfocus(). An INK 'network' box emerges at right; inputs flow into it: the grid, a PURPLE 'noise level' dial, an ORANGE 'temperature' dial. Output: a grid of YELLOW arrows flows out."
+      - say: "Its practice drill: nudge a real grid by a known amount, and ask the network to point each needle back."
+        visual: "self.focus(A, zoom=3.5) on the same grid: ghost A at 350°, a PURPLE nudge mark on its tip (direction left unspecified, a fuzzy PURPLE blob), a YELLOW target arrow back to the ghost; the network's thinner guess arrow converges onto it. MUTED 'denoising score matching (Eq. 12)'. Exit frame = end_of_diffusion(): camera focused on A at zoom 3.5, A's TEAL circle, PURPLE blob on its tip."
+
+  # ---------------------------------------------------------------- 7. broken version, one continuous zoom
+  - id: flat
+    file: scenes/s07_flat.py
+    class: FlatSpace
+    beats:
+      - say: "Look closer at that nudge on needle A. Image generators treat every input like a pixel's brightness: a number free to slide anywhere."
+        visual: "Carries from diffusion (no cut): camera still focused on A at zoom 3.5, PURPLE blob on its tip. The blob resolves into a white dot at the tip. INK x and y axes and faint graph-paper lines grow outward from A's pivot, extending past the TEAL circle."
+      - say: "So the usual way stores A as a point, its tip: two coordinates on straight axes, no wrap-around. Flat space."
+        visual: "Dashed lines drop from the dot to both axes; INK '(cos θ, sin θ) = (0.985, −0.174)'. The phrase 'flat space' lands as an INK label on the graph paper."
+      - say: "Every real needle has length one, so every real tip sits exactly on the circle, B's included."
+        visual: "B's tip dot appears at (0.985, 0.174); the other 62 needles' tips arrive as faint SAND dots, every one on the TEAL circle."
+      - say: "Flat noise doesn't know that. It kicks A's tip in any direction, including straight off the circle."
+        visual: "PURPLE kick: A's dot jumps to (1.25, −0.05), outside the circle. The other dots jitter off into a fuzzy ring."
+      - say: "No real needle is 1.25 long. So the arrow that should rewind A now has two jobs."
+        spoken: "No real needle is one point two five long. So the arrow that should rewind A now has two jobs."
+        visual: "An INK ruler from the pivot to the dot reads '1.25'; MUTED tag 'not a real needle'. A single white arrow draws from the dot back toward the 350° point on the circle."
+      - say: "Job one: get back onto the circle. Job two: turn the needle along it. Only job two is physics."
+        visual: "DELIGHT: the white arrow splits into two parts that slide apart and snap back with a right-angle mark: a PINK radial part 'back onto the circle' and a YELLOW part along the circle 'turn: physics'. Hold 1 s."
+
+  # ---------------------------------------------------------------- 8. one continuous transformation, ends on a prediction
+  - id: blowup
+    file: scenes/s08_blowup.py
+    class: ArrowBlowup
+    beats:
+      - say: "Stay with needle A. Late in the rewind the kicks are tiny, so real tips hug the circle. A hair off looks suspicious."
+        visual: "Carries from flat: identical frame (A's off-circle dot, split PINK/YELLOW arrow, fuzzy ring). A PURPLE 'noise level' readout appears top-right and drops 0.3 → 0.01; the fuzzy ring thins into a sharp TEAL band."
+      - say: "So the pull back onto the circle gets fiercer. Shrink the noise ten times, and that pull grows ten times."
+        visual: "Readout ticks 0.3, 0.1, 0.03, 0.01; the PINK arrow's length goes 1, 3, 10, 30. DELIGHT: the camera pulls back (self.camera.frame) to keep the PINK arrow in frame, once, twice, then gives up and the arrow shoots off the edge with a '×30' tag, while the YELLOW turning arrow stays tiny and unchanged."
+      - say: "The paper measured the score, these rewind arrows, in a flat model. Its size explodes as the noise goes to zero."
+        visual: "Camera eases back to the flat-scene framing; the picture slides left. paper/figures/p07_0.png (Fig. 1a) emerges at right; MUTED 'flat-space model'; PINK highlight on the steep rise at the right end. Caption 'Fig. 1a, p. 7'."
+      - say: "So the network spends most of its effort on job one: learning that needles have length one, which we knew."
+        visual: "Fig. 1a shrinks aside. The INK network box returns; inside, a pie: a large PINK slice 'stay on the circle', a thin YELLOW slice 'physics'. MUTED 'illustration of the paper's argument (p. 7)'."
+      - say: "With little effort left for physics, small mistakes slip through. The average hides them; the jiggle of the grids doesn't."
+        visual: "The thin YELLOW slice wobbles; a line runs from it to the ORANGE 'energy jiggle' gauge (from the clipboard chip), which swings past 'real' while the 'energy' gauge stays put."
+      - say: "That's why the grid looked right while its jiggle was off. So what would you try instead?"
+        visual: "The hook's 'model B' grid returns small beside the swinging gauge, tagged MUTED 'flat-space model'. Then everything fades except needle A on its TEAL circle at the center, the flat axes dissolving last. Pause 2 s on the bare needle and circle (prediction pause). Exit frame = end_of_blowup(): A alone on its circle, zoom 3."
+
+  # ---------------------------------------------------------------- 9. reveal, contrast, scale bridge
+  - id: circle
+    file: scenes/s09_circle.py
+    class: OnTheCircle
+    beats:
+      - say: "Here's the answer: stop treating needle A as a point. Add noise by turning it, never by stretching it."
+        visual: "Carries from blowup: A alone on its TEAL circle, same zoom, after the 2 s pause. A PURPLE kick turns A +25° along the circle, 350° → 15°, the readout ticking 350 → 359 → 0 → 15 as it wraps past the 0° mark. A PURPLE bell curve is painted along the circle itself, its tail wrapping across 0°. MUTED 'wrapped normal noise (Eq. 9)'."
+      - say: "Now the rewind arrow has one job: turn A left or right, and by how much. Nothing pushes in or out."
+        visual: "Contrast: the frame splits. Left, the flat version from blowup (dot off the circle, PINK + YELLOW arrow, MUTED 'flat'). Right, needle A on its circle with a single YELLOW curved arrow back toward 350°; a ghost PINK radial arrow tries to grow and is crossed out."
+      - say: "And the paper's measurement agrees: on the circle, the score stays a sensible size right down to zero noise."
+        visual: "Each half morphs into its paper panel: left becomes paper/figures/p07_0.png (Fig. 1a, MUTED 'flat'), right becomes paper/figures/p07_1.png (Fig. 1b, GREEN 'on the circle'). MUTED 'different axis scales'. Caption 'Fig. 1, p. 7'."
+      - say: "That's one needle. What about two? A and B give two angles, and each one wraps around."
+        visual: "Figures fade; needles A and B side by side, each on its dial. Their dials unroll into the two sides of a square: horizontal 'angle of A', vertical 'angle of B', both 0° to 360°. White dot at (350°, 10°)."
+      - say: "Think of an old arcade screen: walk off the right edge, come back on the left. Off the top, back at the bottom."
+        visual: "The white dot slides right past 360° and re-enters at 0° on the left; then up past the top and re-enters at the bottom. Opposite edges glow TEAL with matching arrows."
+      - say: "Glue those edges for real and the square curls into a donut, a torus. The pair A and B is one point on it."
+        visual: "manim ThreeDScene: DELIGHT: the square rolls into a tube, the tube bends into a TEAL torus, and the white dot rides along the whole way, landing on the donut's surface. Slow camera orbit, hold. Label 'torus' arrives as the word is spoken."
+      - say: "The paper's 64 by 64 grid means 4,096 circles at once. No one can picture that donut, but each needle still just turns on its own."
+        spoken: "The paper's sixty-four by sixty-four grid means four thousand ninety-six circles at once. No one can picture that donut, but each needle still just turns on its own."
+        visual: "Scale bridge: the torus shrinks to a corner. Our 8x8 COLD grid returns at center, each needle wearing a small TEAL ring; the camera pulls back and the grid tiles outward to a 64x64 field of tiny ringed needles. INK '64 × 64 = 4,096 needles'; MUTED 'a 4,096-dimensional torus (p. 1)'."
+      - say: "Noise, arrows and rewind that never leave the needles' circles: the paper's name for it is manifold-aware, after the curved home the data lives on."
+        visual: "Camera pushes back in to our 8x8 grid (each needle with its TEAL ring). INK title 'manifold-aware' writes above it. Exit frame = end_of_circle(): ringed 8x8 grid at HOME center."
+
+  # ---------------------------------------------------------------- 10. fast triplet: three ways to misread, three fixes
+  - id: build
+    file: scenes/s10_build.py
+    class: BuildingTheModel
+    beats:
+      - say: "Our grid goes into the network, every needle on its own circle. Three choices keep the network from getting those circles wrong."
+        visual: "Carries from circle: the ringed 8x8 grid slides from center to the left home; the 'manifold-aware' title shrinks into a chip. An INK U-shaped network box emerges at right (MUTED 'U-Net')."
+      - say: "First, reading. As raw numbers, A's 350 looks far from B's 10. So the network reads each needle's tip, and A and B look close."
+        spoken: "First, reading. As raw numbers, A's three fifty looks far from B's ten. So the network reads each needle's tip, and A and B look close."
+        visual: "A's '350' and B's '10' fly toward the box; a MUTED 'looks far apart' flashes between them. They morph into tip pairs '(0.985, −0.174)' and '(0.985, 0.174)', nearly equal, and enter the box. MUTED 'input = (sin θ, cos θ)'."
+      - say: "Wait, isn't that the flat trick? Only for reading. What comes back is one turn per needle, and every practice nudge is a turn."
+        visual: "Contrast across the box: input side shows A's tip as a dot; output side shows a single YELLOW curved arrow hugging A's TEAL ring, and a PURPLE practice nudge sliding along the ring (never off it). A ghost PINK radial arrow flickers and is crossed out. MUTED 'output: one turn per needle'."
+      - say: "Second, spinning every needle by the same angle leaves the energy unchanged. So practice grids get spun at random: free extra examples."
+        visual: "DELIGHT: the whole 8x8 grid spins +70° like a record, every needle together, while the INK energy readout beside it doesn't flicker. Hold. MUTED 'random global rotation (Eq. 11)'."
+      - say: "Third, it's told the temperature, and it practises on simulated 64 by 64 grids, from very cold to very hot."
+        spoken: "Third, it's told the temperature, and it practises on simulated sixty-four by sixty-four grids, from very cold to very hot."
+        visual: "An ORANGE temperature dial plugs into the box beside the PURPLE noise dial. Small 64x64 thumbnails flow along an ORANGE axis into the box. MUTED labels, unnarrated: 'Monte Carlo data, T = 0.1–1.9 (p. 5)', '147 noise levels, σ = 0.01–3.0', and on the grid, TEAL links between column 7 and column 0 with 'circular padding'."
+      - say: "All three point one way: the network's effort goes into how needles interact, not into remembering the circle."
+        visual: "The pie from blowup returns inside the box, now almost entirely YELLOW 'physics' with no PINK slice. Exit frame = end_of_build(): box at right, ringed grid at left."
+
+  # ---------------------------------------------------------------- 11. one process, start to finish, on our grid
+  - id: sample
+    file: scenes/s11_sample.py
+    class: Sampling
+    beats:
+      - say: "Time to draw a brand-new grid. Start from 64 random needles and let the learned arrows rewind them."
+        spoken: "Time to draw a brand-new grid. Start from sixty-four random needles and let the learned arrows rewind them."
+        visual: "Carries from build: the network box stays at right. The ringed grid at left dissolves into a PURPLE noise cloud, and a scrambled 8x8 grid emerges from it (emerge_from). YELLOW arrows flow out of the box onto every needle; the noise readout runs 3.0 → 0.01 as needles turn."
+      - say: "The paper first rewinds smoothly, in steps, and every step cuts a corner a little."
+        visual: "self.focus(A, zoom=2.5), then a small plot grows from A: A's angle vs rewind time, a smooth INK curve with straight step chords that cut its bends; the gaps shade MUTED 'step error'. MUTED 'probability-flow ODE, RK3'."
+      - say: "The grids still look fine, but those cut corners throw the jiggle off again, worst when it's cool."
+        visual: "self.unfocus(). paper/figures/p13_0.png (Fig. 10) fills the right half; MUTED 'smooth rewind only' on the blue triangles, GREEN 'with polish' on the green circles. MUTED 'panel titles all read L = 64; sizes run 8 to 64 in order'."
+      - say: "So it adds a polish. Every needle proposes a small turn, guided by its arrow, plus a random kick."
+        visual: "Fig. 10 slides away. On the grid, every needle shows a faint ghost slightly turned (YELLOW push + PURPLE kick); A's ghost is the brightest."
+      - say: "Then a check: is the new grid more likely than the old? If so, keep it. If not, keep it only sometimes."
+        visual: "An INK balance compares 'old' and 'new' grid thumbnails; for a better grid it tips and the ghosts snap in; for a worse one, a coin flips and decides. MUTED 'likelihood change = arrows added up along the turn (p. 6)'."
+      - say: "Why ever keep a worse grid? Real grids include worse ones. Keeping them in the right proportion keeps the calm-to-wild mix honest."
+        visual: "A row of thumbnails builds under the grid: mostly calm, an occasional wild one admitted by the coin; the row's ORANGE spread bracket matches a white 'real' bracket above it."
+      - say: "Fifty rounds of polish, and the finished grids jiggle about as much as the real simulation's."
+        visual: "INK counter runs to '50 polish steps (p. 6)'. DELIGHT: the ORANGE 'energy jiggle' gauge swings, overshoots and settles exactly on the white 'real' tick. Hold. MUTED labels, unnarrated: 'MALA: Metropolis-adjusted Langevin', 'polish uses T = 1 arrows × 1/T (p. 6)'. Exit frame = end_of_sample(): polished grid at HOME center, gauge at right."
+
+  # ---------------------------------------------------------------- 12. montage of evidence, ending on the three numbers
+  - id: evidence
+    file: scenes/s12_evidence.py
+    class: Evidence
+    beats:
+      - say: "Did it really learn the physics? Open the box: freeze a cold grid and twist needle A all the way around."
+        visual: "Carries from sample: the polished grid stays at HOME center; the gauge shrinks into the clipboard chip. A rotates 0° → 360°; white rings on B (7,6), next-nearest (7,7) and distant (2,1). MUTED 'paper: 64 × 64 grid, temperature 0.1'."
+      - say: "In theory, A and B feel a tug that swings like a wave, and needles farther away feel nothing."
+        visual: "The grid slides up-left; INK axes 'tug' vs 'angle of A' draw below. As A turns again, dashed theory curves trace live: a wave for A, a smaller wave for B, flat lines for (7,7) and (2,1), each in the ring's position color-coded by a small marker shape (not a concept hue)."
+      - say: "The network matches, flat lines included, though nobody told it only neighbouring needles interact. The flat model gets the tug's shape wrong."
+        visual: "DELIGHT: paper/figures/p10_0.png panel (b) fades in exactly over our axes and its solid curves settle onto our dashed theory lines (caption 'Fig. 6b, p. 10'). Hold. Then paper/figures/p09_0.png panel (a) small at right, MUTED 'flat-space model (our reading; the paper's text and caption disagree on labels)'."
+      - say: "And our puzzle: the jiggle of its grids now follows the real simulation, when cool and through the bump."
+        visual: "Return to paper/figures/p07_2.png (Fig. 2); the green curve glows over black; light blue dims. The hook's 'model A' grid and its gauge reading 'real' slide in beside it: the hook's puzzle, answered."
+      - say: "The vortices behave too: bound in pairs just below the transition, coming apart just above."
+        visual: "paper/figures/p11_0.png (Fig. 7): T = 0.895 and T = 1.0 panels with red vortex and blue antivortex squares. Our RED/BLUE pair markers from the vortex scene fly in and sit by the legend. Caption 'model samples, Fig. 7, p. 11'."
+      - say: "Then the hardest test: sizes it had never seen, down to grids like ours. It trained only on 64 by 64."
+        spoken: "Then the hardest test: sizes it had never seen, down to grids like ours. It trained only on sixty-four by sixty-four."
+        visual: "Thumbnails sized 8, 16, 24, 32, 48 emerge from the network box in a fan; the 8x8 one is tagged 'our grid's size'. INK 'trained on 64 × 64 only' and MUTED 'zero-shot (p. 10)'."
+      - say: "Why many sizes? On any finite grid the stiffness crossing lands a bit off, drifting with size. So find it at each size, and follow the trend out to an endless grid."
+        visual: "paper/figures/p11_1.png (Fig. 8) briefly; the crossing point at each size gets a white ring, the rings stepping sideways as size grows. The rings lift off Fig. 8 and land on re-animated Fig. 9: INK axes 'transition temperature' vs '1 / (ln L)²'; straight fit lines draw through them and run to the left edge (infinite grid)."
+      - say: "Real simulation: 0.902. With the polish, 0.893, within about one percent. Without it, 0.871, about three percent low."
+        spoken: "Real simulation: zero point nine oh two. With the polish, zero point eight nine three, within about one percent. Without it, zero point eight seven one, about three percent low."
+        visual: "Three stars land at the left edge one by one: INK '0.902 real simulation', GREEN '0.893 with polish', MUTED '0.871 smooth rewind only'. A thin INK bracket '≈1%' between the first two, '≈3%' to the third. MUTED 'Fig. 9, p. 12'."
+
+  # ---------------------------------------------------------------- 13. honest limits, then a recap that calls back to the hook
+  - id: close
+    file: scenes/s13_close.py
+    class: LimitsAndRecap
+    beats:
+      - say: "Before we celebrate our grid, the fine print: one author, one system, trained at one size."
+        visual: "Carries from evidence: the three stars shrink into a stack with small thumbnails (Figs. 6, 2, 7, 9, plus MUTED Figs. 11 and 12 'energy and susceptibility also match, p. 12–14'); the polished grid stays left. INK card 'single author • arXiv preprint • XY model only • trained on 64 × 64'."
+      - say: "The flat rival also adds noise and rewinds differently, so the circle alone isn't proven to explain the whole gap."
+        visual: "Two INK boxes 'flat-space model' and 'this paper', rows 'geometry', 'noise schedule', 'rewind', all three marked different. MUTED 'our observation'."
+      - say: "The polish carries real weight. Without it, the jiggle of the grids and the transition both slip."
+        visual: "The 0.871 and 0.893 stars return small beside a Fig. 10 thumbnail."
+      - say: "Vortices are shown in pictures, not counted. Nothing says how much results wobble on a rerun, and there's no speed test against plain simulation."
+        visual: "Three MUTED checklist rows with open boxes: 'vortex counts vs temperature', 'error bars', 'speed vs Monte Carlo'. MUTED quote 'though not completely accurately' (p. 8)."
+      - say: "The paper pitches this as a blueprint for other systems whose pieces live on curved spaces."
+        visual: "Checklist fades. The ringed 8x8 grid from the circle scene returns; MUTED quote 'a blueprint for modeling more complex continuous symmetries' (p. 14)."
+      - say: "Recap. Needles want to agree, heat shakes them, and near 0.9 the vortex pairs come apart."
+        spoken: "Recap. Needles want to agree, heat shakes them, and near zero point nine the vortex pairs come apart."
+        visual: "Recap line 1 beside the grid as it turns from COLD to HOT; the RED and BLUE markers split apart."
+      - say: "A fake grid must match the measurements, especially the jiggle. In flat space, the AI burns effort keeping needles on their circles."
+        visual: "Recap line 2 beside the ORANGE jiggle gauge resting on 'real'; recap line 3 beside a crossed-out PINK radial arrow."
+      - say: "On the circle, every arrow is physics."
+        visual: "The PINK arrow fades; a YELLOW arrow hugging the TEAL circle remains beside recap line 4."
+      - say: "A needle isn't a point in a plane. It's a direction on a circle, and the model should know it."
+        visual: "Recap lines fade. self.focus(needle A, zoom=4) on the same grid. DELIGHT (callback to the hook): A's tip sweeps one full turn, redrawing its TEAL circle, then self.unfocus() slowly pulls back to the full 8x8 COLD grid. Hold."

@@ -11,7 +11,8 @@ watching, without bending a single fact.
 Read first:
 - ${CLAUDE_PLUGIN_ROOT}/skills/paper-storytelling/SKILL.md (the method: follow it)
 - `analysis.md` in the project
-- ${CLAUDE_PLUGIN_ROOT}/examples/attention/storyboard.yaml (a reference for format and tone, not a template to copy)
+- ${CLAUDE_PLUGIN_ROOT}/examples/xy-model/storyboard.yaml (the reference for format, glossary,
+  weights, moves and handoff-aware visuals; don't copy it as a template)
 
 Write `storyboard.yaml`:
 

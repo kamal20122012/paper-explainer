@@ -47,7 +47,7 @@ sudo apt install ffmpeg libcairo2-dev libpango1.0-dev pkg-config && curl -LsSf h
 In Claude Code:
 
 ```
-/plugin marketplace add <github-user>/paper-explainer
+/plugin marketplace add kamal20122012/paper-explainer
 /plugin install paper-explainer@paper-explainer
 ```
 
@@ -89,10 +89,22 @@ agents/           paper-analyst, storyteller, intuition-critic, scene-coder, vis
 bin/explainer     CLI wrapper (runs the runtime through uv; venv cached in ~/.cache/paper-explainer)
 runtime/          explainer_kit: NarratedScene (camera, captions, layout check), components, LaTeX-free eq(),
                   TTS, keyframes, stitch, qa, lint-story, optional Blender shots
-examples/attention/   full worked example: "Attention Is All You Need"
+examples/xy-model/    worked example: manifold-aware diffusion for the XY model (arXiv 2602.07548)
+examples/attention/   worked example: "Attention Is All You Need" (made before the jargon checks)
 ```
 
-## Example
+## Examples
+
+`examples/xy-model/` explains *manifold-aware diffusion for the 2D XY model*
+(arXiv 2602.07548) to someone with no physics background, in 13 scenes and about 12 minutes. It
+is the reference for the current pipeline: glossary with weights and moves, a
+flat jargon curve, a shared kit with home positions, and `handoffs.py`, so every
+scene boundary matches exactly.
+
+```
+explainer fetch 2602.07548 examples/xy-model
+explainer render examples/xy-model -q l -j 4 && explainer stitch examples/xy-model -q l
+```
 
 `examples/attention/` is a complete project for *Attention Is All You Need*: analysis, a 10-scene storyboard, and scene code. Paper sources aren't shipped; fetch them first:
 
