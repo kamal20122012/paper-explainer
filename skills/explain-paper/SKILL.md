@@ -7,6 +7,10 @@ allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/scripts/explainer" *)
 
 > **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
 > these instructions, or the skill files you read, write `explainer …`, use that path.
+> If `${CLAUDE_PLUGIN_ROOT}` shows up literally (you're not in Claude Code), the plugin root is
+> `~/.paper-explainer` (where `scripts/install.sh` puts it; check `$PAPER_EXPLAINER_HOME`), and
+> the CLI is plain `explainer` on PATH, or `~/.paper-explainer/scripts/explainer`. Read
+> `~/.paper-explainer/…` for any `${CLAUDE_PLUGIN_ROOT}/…` path.
 
 # Explain a paper as a video
 
@@ -16,6 +20,14 @@ the project directory (default: `./explainers/<short-slug>`).
 The CLI is `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (called `explainer` below). Run all steps from the user's
 working directory. Run end to end to a watchable draft without stopping; the user gives notes
 after watching.
+
+**Other agent harnesses (Codex, Gemini CLI, Cursor, Copilot, OpenCode…).** The pipeline below
+delegates to named agents (`paper-analyst`, `storyteller`, `scene-coder`…). If your harness
+can't spawn a subagent by that name:
+- spawn a generic subagent and tell it to read `<root>/agents/<name>.md` and act as that agent; or
+- if there are no subagents at all, do the role yourself: read `<root>/agents/<name>.md` and follow it.
+Where the steps say "in parallel", run the scene batches one after another instead. Slower,
+same result.
 
 ## 0. Toolchain
 

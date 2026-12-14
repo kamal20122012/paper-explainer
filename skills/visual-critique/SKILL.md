@@ -6,6 +6,10 @@ allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/scripts/explainer" *)
 
 > **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
 > these instructions, or the skill files you read, write `explainer …`, use that path.
+> If `${CLAUDE_PLUGIN_ROOT}` shows up literally (you're not in Claude Code), the plugin root is
+> `~/.paper-explainer` (where `scripts/install.sh` puts it; check `$PAPER_EXPLAINER_HOME`), and
+> the CLI is plain `explainer` on PATH, or `~/.paper-explainer/scripts/explainer`. Read
+> `~/.paper-explainer/…` for any `${CLAUDE_PLUGIN_ROOT}/…` path.
 
 # Visual critique
 

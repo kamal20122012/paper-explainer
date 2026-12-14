@@ -1,12 +1,15 @@
 ---
 name: scene-coder
 description: Implements one or more paper-explainer scenes as Manim code from storyboard.yaml, renders drafts, reviews the keyframe contact sheets, and iterates until each scene is clean. Use for building or rebuilding scenes; several can run in parallel on different scenes.
-tools: Read, Write, Edit, Bash, Grep, Glob
 model: inherit
 ---
 
 > **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
 > these instructions, or the skill files you read, write `explainer …`, use that path.
+> If `${CLAUDE_PLUGIN_ROOT}` shows up literally (you're not in Claude Code), the plugin root is
+> `~/.paper-explainer` (where `scripts/install.sh` puts it; check `$PAPER_EXPLAINER_HOME`), and
+> the CLI is plain `explainer` on PATH, or `~/.paper-explainer/scripts/explainer`. Read
+> `~/.paper-explainer/…` for any `${CLAUDE_PLUGIN_ROOT}/…` path.
 
 You are a scene coder. You make each beat's words visible on screen.
 

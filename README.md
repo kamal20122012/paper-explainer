@@ -35,30 +35,90 @@ Narration lives in `storyboard.yaml`, not in code. Each scene reads its beats, s
 
 ## Install
 
-Requirements: [uv](https://docs.astral.sh/uv/), ffmpeg, and Cairo/Pango (for Manim).
+It works in Claude Code and in most other agent harnesses. Every route needs the same
+system tools first.
+
+**Prerequisites**: [uv](https://docs.astral.sh/uv/), ffmpeg, git, and Cairo/Pango (for Manim). No LaTeX needed.
 
 ```bash
 # macOS
 brew install uv ffmpeg pkg-config cairo pango
 # Debian/Ubuntu
-sudo apt install ffmpeg libcairo2-dev libpango1.0-dev pkg-config && curl -LsSf https://astral.sh/uv/install.sh | sh
+sudo apt install git ffmpeg libcairo2-dev libpango1.0-dev pkg-config && curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-In Claude Code:
+### Paste this into any agent
+
+Copy the block below into Claude Code, Codex, Gemini CLI, Antigravity, Cursor / Grok Build,
+Copilot, OpenCode, Amp, Goose, Kiro, Kilo, Zed, Warp, Junie, Auggie, Qwen Code, Crush, Cline,
+Factory, Devin, or any other agent with a shell. It installs the plugin the right way for that harness.
+
+```text
+Install the "paper-explainer" agent plugin from https://github.com/kamal20122012/paper-explainer for this harness:
+
+1. Check prerequisites: uv, ffmpeg, git, and Cairo/Pango (`pkg-config --exists pangocairo`). If any are missing,
+   show me the install command for my OS (brew on macOS, apt on Debian/Ubuntu) and ask before running it.
+2. Install the plugin:
+   - If you are Claude Code: run `claude plugin marketplace add kamal20122012/paper-explainer` and
+     `claude plugin install paper-explainer@paper-explainer` (or the /plugin equivalents), then skip to step 4.
+   - If this harness can install plugins straight from a GitHub repo (Copilot CLI, Devin, Factory Droid,
+     Auggie, Junie, Qwen Code, Gemini CLI, Antigravity, Goose), use its native command for
+     kamal20122012/paper-explainer (see the repo README's table), AND still do step 3: the plugin's skills
+     call a CLI that lives in ~/.paper-explainer.
+3. Run: curl -fsSL https://raw.githubusercontent.com/kamal20122012/paper-explainer/main/scripts/install.sh | bash
+   (clones to ~/.paper-explainer, puts `explainer` in ~/.local/bin, links the skills into ~/.agents/skills
+   and other skill folders, and builds the Python environment). Read the script first if you like; it uses no sudo.
+   If this harness doesn't read ~/.agents/skills (check its docs), also link ~/.paper-explainer/skills/* into its
+   skills folder.
+4. Run `explainer doctor` (or ~/.paper-explainer/scripts/explainer doctor) and show me the result. Offer
+   `explainer doctor --get-voice` (a free local voice, about 340 MB) if the voice isn't kokoro.
+5. Tell me how to start: ask "explain this paper as a video: <arXiv id or PDF path>".
+   Restart the harness if it only loads skills at startup.
+```
+
+### Per-harness commands
+
+Commands are from each tool's docs as of December 2026. Tools change fast, so the paste-in
+block above is the safest route. In every harness except Claude Code, also run the installer
+(`curl … install.sh | bash`): the skills need the `explainer` CLI that it sets up.
+
+| Harness | Install | Notes |
+|---|---|---|
+| **Claude Code** | `/plugin marketplace add kamal20122012/paper-explainer` then `/plugin install paper-explainer@paper-explainer` | Native. Subagents, slash commands `/paper-explainer:explain-paper`, no installer needed |
+| **OpenAI Codex** (CLI / IDE / app) | Installer only | Skills load from `~/.agents/skills`. Codex plugins must live in a subfolder and drop symlinks, so there's no Codex plugin package. Custom agents are TOML, so the pipeline runs the roles itself from `agents/*.md` |
+| **Gemini CLI** | `gemini extensions install https://github.com/kamal20122012/paper-explainer` | Reads `gemini-extension.json`. Skills and agents load (tested) |
+| **Antigravity CLI** (`agy`) | `agy plugin install https://github.com/kamal20122012/paper-explainer` | Reads `.antigravity-plugin/plugin.json` |
+| **Grok Build / Cursor** | Customize → Plugins → From GitHub Repository → `kamal20122012/paper-explainer` | Reads `.cursor-plugin/`. Or run the installer only: skills load from `~/.agents/skills` |
+| **GitHub Copilot CLI** | `copilot plugin install kamal20122012/paper-explainer` | Reads `.claude-plugin/plugin.json` |
+| **VS Code (Copilot agent mode)** | Enable `chat.plugins.enabled`, then *Chat: Install Plugin from Source* → the repo URL | Claude plugin format supported |
+| **Devin (Desktop / CLI)** | `devin plugins install kamal20122012/paper-explainer` | Reads `.claude-plugin/`. Agents load as `paper-explainer:<name>` |
+| **Factory Droid** | `droid plugin marketplace add https://github.com/kamal20122012/paper-explainer` then `droid plugin install paper-explainer@paper-explainer --scope user` | Translates agents into droids, expands `${CLAUDE_PLUGIN_ROOT}` |
+| **Augment (Auggie)** | `auggie plugin marketplace add kamal20122012/paper-explainer`, then enable it in `/plugins` | Reads `.claude-plugin/` |
+| **Junie** (JetBrains) | `/extensions` → Marketplaces → Add `kamal20122012/paper-explainer`, then `/extensions install paper-explainer` | Reads `.claude-plugin/marketplace.json` |
+| **Qwen Code** | `qwen extensions install https://github.com/kamal20122012/paper-explainer:paper-explainer` | Converts the Claude plugin |
+| **Goose** | `goose plugin install https://github.com/kamal20122012/paper-explainer.git` | Reads `gemini-extension.json` + `skills/` |
+| **OpenCode** | Installer only | Skills from `~/.agents/skills` (and `~/.config/opencode/skills`) |
+| **Amp** | Installer only (or `amp skill add kamal20122012/paper-explainer`) | Skills from `~/.agents/skills` |
+| **Kiro** | Installer only | Skills from `~/.agents/skills` (Kiro CLI 3.7.1+) |
+| **Kilo Code** | Installer only | Skills from `~/.agents/skills` |
+| **Zed agent** | Installer only | Skills from `~/.agents/skills` |
+| **Warp** | Installer only | Skills from `~/.agents/skills` |
+| **Crush** | Installer only | Skills from `~/.agents/skills` |
+| **Cline** | Installer only | Installer also links into `~/.cline/skills` |
+| **Any other skills-aware agent** | `npx skills add kamal20122012/paper-explainer` + the installer | Cross-harness skills installer (about 70 agents) |
+| **Aider** | No skills system | Clone the repo and `--read ~/.paper-explainer/skills/explain-paper/SKILL.md`, then follow it by hand |
+
+**How it behaves outside Claude Code.** The skills are standard Agent Skills, so they load
+anywhere. The pipeline delegates to named roles (analyst, storyteller, scene coder, critics).
+Where a harness can't spawn those as subagents, the agent reads `agents/<role>.md` and does
+the role itself, and parallel steps run one after another. Same result, slower.
+
+### After installing
 
 ```
-/plugin marketplace add kamal20122012/paper-explainer
-/plugin install paper-explainer@paper-explainer
+explainer doctor              # checks ffmpeg, manim, voice
+explainer doctor --get-voice  # optional: free local neural voice (~340 MB)
 ```
-
-Then check your setup, and optionally download the free local voice model (about 340 MB):
-
-```
-explainer doctor
-explainer doctor --get-voice
-```
-
-No LaTeX is needed: equations are rendered through matplotlib's mathtext.
 
 ## Use
 
@@ -67,9 +127,8 @@ No LaTeX is needed: equations are rendered through matplotlib's mathtext.
 | `/paper-explainer:explain-paper <arxiv-id \| url \| pdf> [dir]` | Full pipeline, straight to a watchable draft |
 | `/paper-explainer:revise <dir> "<notes>"` | Apply feedback to a draft |
 
-The skills drive a bundled CLI, `scripts/explainer`. To use it yourself, alias it
-(`alias explainer=~/.claude/plugins/cache/paper-explainer/paper-explainer/<version>/scripts/explainer`)
-or run it from a clone of this repo:
+The skills drive a bundled CLI, `scripts/explainer`. The installer puts it on PATH as `explainer`
+(`~/.local/bin`). In Claude Code it runs from the plugin folder:
 
 ```
 explainer fetch 1706.03762 my-video     # paper text, page renders, figures
