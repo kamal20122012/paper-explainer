@@ -1,10 +1,10 @@
 {
   "name": "paper-explainer",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Turn any research paper into a narrated, 3Blue1Brown-style animated deep dive.",
   "author": {
     "name": "Kamal"
   },
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "homepage": "https://github.com/kamal20122012/paper-explainer"
 }

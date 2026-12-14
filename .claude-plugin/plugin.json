@@ -1,12 +1,12 @@
 {
   "name": "paper-explainer",
   "displayName": "Paper Explainer",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Turn any research paper into a narrated, 3Blue1Brown-style animated deep dive: story-first scripting with jargon checks, Manim animation with a directed camera, local neural voice, and render, critique and QA loops.",
   "author": {
     "name": "Kamal"
   },
-  "license": "MIT",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "keywords": [
     "research",
     "papers",

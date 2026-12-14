@@ -2,6 +2,13 @@
 
 A Claude Code plugin that turns a research paper into a narrated, animated, 3Blue1Brown-style deep dive.
 
+![Demo: clips from the Score SDE explainer the plugin made](docs/demo.gif)
+
+**Watch full videos it made** (narrated, with captions):
+[Score-Based Generative Modeling through SDEs](https://github.com/kamal20122012/paper-explainer/releases/download/v0.3.1/score-sde-explainer-1080p.mp4) (8:49, 1080p, with Blender 3D shots) ·
+[XY model manifold diffusion](https://github.com/kamal20122012/paper-explainer/releases/download/v0.3.1/xy-model-explainer-480p.mp4) (11:40, 480p draft).
+Both were made end to end by the plugin from the paper's PDF.
+
 ```
 /paper-explainer:explain-paper 1706.03762
 ```
@@ -198,4 +205,10 @@ It predates the jargon checks, and `explainer lint-story examples/attention` sho
 
 ## License
 
-MIT
+[PolyForm Noncommercial 1.0.0](LICENSE). Free for personal use, study, research, teaching,
+and use by schools, charities and public research or government bodies. **Commercial use is not
+allowed**, including selling the plugin, offering it as a paid service, or making videos for a
+commercial purpose with it. For a commercial license, open an issue.
+
+Third-party tools it runs (Manim, Kokoro, ffmpeg, Blender) keep their own licenses. Figures
+taken from a paper stay under that paper's license.

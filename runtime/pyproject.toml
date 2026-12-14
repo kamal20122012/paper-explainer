@@ -2,6 +2,7 @@
 name = "explainer-kit"
 version = "0.1.0"
 description = "Runtime for paper-explainer: narrated Manim scenes, LaTeX-free equations, keyframe critique, stitching"
+license = "PolyForm-Noncommercial-1.0.0"
 authors = [
     { name = "Kamal" }
 ]
