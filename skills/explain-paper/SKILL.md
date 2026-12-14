@@ -2,14 +2,18 @@
 name: explain-paper
 description: Turn a research paper (arXiv id, arXiv URL, or PDF path) into a narrated, 3Blue1Brown-style animated deep-dive video. Runs the full pipeline (fetch, analysis, story, parallel scene coding with a render-and-critique loop, voiced final render, stitching). Use when the user wants to explain, animate, or make a video of a paper.
 argument-hint: <arxiv-id | arxiv-url | path/to/paper.pdf> [project-dir]
+allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/scripts/explainer" *)
 ---
+
+> **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
+> these instructions, or the skill files you read, write `explainer …`, use that path.
 
 # Explain a paper as a video
 
 Arguments: `$ARGUMENTS`. The first is the paper source. The optional second is
 the project directory (default: `./explainers/<short-slug>`).
 
-The CLI `explainer` is on PATH (plugin `bin/`). Run all steps from the user's
+The CLI is `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (called `explainer` below). Run all steps from the user's
 working directory. Run end to end to a watchable draft without stopping; the user gives notes
 after watching.
 

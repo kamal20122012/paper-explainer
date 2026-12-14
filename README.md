@@ -67,7 +67,9 @@ No LaTeX is needed: equations are rendered through matplotlib's mathtext.
 | `/paper-explainer:explain-paper <arxiv-id \| url \| pdf> [dir]` | Full pipeline, straight to a watchable draft |
 | `/paper-explainer:revise <dir> "<notes>"` | Apply feedback to a draft |
 
-The `explainer` CLI is also on PATH inside Claude Code:
+The skills drive a bundled CLI, `scripts/explainer`. To use it yourself, alias it
+(`alias explainer=~/.claude/plugins/cache/paper-explainer/paper-explainer/<version>/scripts/explainer`)
+or run it from a clone of this repo:
 
 ```
 explainer fetch 1706.03762 my-video     # paper text, page renders, figures
@@ -86,7 +88,8 @@ explainer qa my-video -q h              # audio, sync, captions, cut continuity,
 skills/           explain-paper, revise (slash commands)
                   paper-storytelling, manim-scene-craft, visual-critique, blender-shots (know-how)
 agents/           paper-analyst, storyteller, intuition-critic, scene-coder, visual-critic, video-qa
-bin/explainer     CLI wrapper (runs the runtime through uv; venv cached in ~/.cache/paper-explainer)
+scripts/explainer CLI wrapper (runs the runtime through `uv run --frozen` from the committed uv.lock;
+                  venv cached in ~/.cache/paper-explainer)
 runtime/          explainer_kit: NarratedScene (camera, captions, layout check), components, LaTeX-free eq(),
                   TTS, keyframes, stitch, qa, lint-story, optional Blender shots
 examples/xy-model/    worked example: manifold-aware diffusion for the XY model (arXiv 2602.07548)

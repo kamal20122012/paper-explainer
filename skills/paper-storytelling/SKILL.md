@@ -1,7 +1,11 @@
 ---
 name: paper-storytelling
 description: How to turn a research paper into a gripping, accurate deep-dive narrative in the style of 3Blue1Brown. Use when writing or revising story.md or the narration of a paper-explainer video, when choosing the hook, running example, or analogy, or when a script feels like a summary instead of a story.
+allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/scripts/explainer" *)
 ---
+
+> **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
+> these instructions, or the skill files you read, write `explainer …`, use that path.
 
 # Paper storytelling
 

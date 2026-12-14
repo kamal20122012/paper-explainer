@@ -1,7 +1,11 @@
 ---
 name: manim-scene-craft
 description: How to write paper-explainer scene code with Manim and explainer_kit, including narration-synced beats, the component library, LaTeX-free equations, layout rules, and known Manim traps. Use whenever writing, fixing, or revising a scenes/*.py file in a paper-explainer project.
+allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/scripts/explainer" *)
 ---
+
+> **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
+> these instructions, or the skill files you read, write `explainer …`, use that path.
 
 # Writing a scene
 

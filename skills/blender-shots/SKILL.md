@@ -1,7 +1,11 @@
 ---
 name: blender-shots
 description: How to build a high-fidelity 3D shot for a paper-explainer scene with Blender (engine blender in storyboard.yaml) - a headless Blender script timed to the narration, played under a Manim scene that adds labels and captions. Use when a storyboard scene has engine blender, or a concept needs real 3D (surfaces, landscapes, volumes, camera moves).
+allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/scripts/explainer" *)
 ---
+
+> **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
+> these instructions, or the skill files you read, write `explainer …`, use that path.
 
 # Blender 3D shots
 

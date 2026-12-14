@@ -12,4 +12,4 @@ if ! command -v uv >/dev/null 2>&1; then
 fi
 export UV_PROJECT_ENVIRONMENT="${PAPER_EXPLAINER_VENV:-$HOME/.cache/paper-explainer/venv}"
 export PYTHONWARNINGS="${PYTHONWARNINGS:-ignore::SyntaxWarning,ignore::UserWarning}"
-exec uv run --quiet --project "$RUNTIME" explainer "$@"
+exec uv run --quiet --frozen --project "$RUNTIME" explainer "$@"

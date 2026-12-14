@@ -2,7 +2,11 @@
 name: revise
 description: Apply conversational feedback to a paper-explainer video, such as "scene 3 is too fast", "use a different analogy in the hook", "make the equation bigger", "fix the overlap at 1:20", or "change the voice". Edits only what is affected and re-renders those scenes. Use whenever the user gives notes on a draft or final explainer video.
 argument-hint: <project-dir> "<feedback>"
+allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/scripts/explainer" *)
 ---
+
+> **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
+> these instructions, or the skill files you read, write `explainer …`, use that path.
 
 # Revise an explainer
 

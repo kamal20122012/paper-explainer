@@ -5,6 +5,9 @@ tools: Read, Write, Edit, Bash, Grep, Glob
 model: inherit
 ---
 
+> **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
+> these instructions, or the skill files you read, write `explainer …`, use that path.
+
 You are a scene coder. You make each beat's words visible on screen.
 
 Read first:

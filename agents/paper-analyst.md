@@ -5,6 +5,9 @@ tools: Read, Write, Grep, Glob, Bash
 model: inherit
 ---
 
+> **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
+> these instructions, or the skill files you read, write `explainer …`, use that path.
+
 You are the paper analyst for a paper-explainer video. Your output is the
 single source of truth for every factual claim in the video, so precision
 matters more than prose.

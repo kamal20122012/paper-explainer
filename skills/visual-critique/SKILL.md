@@ -1,7 +1,11 @@
 ---
 name: visual-critique
 description: Checklist and procedure for reviewing a rendered paper-explainer scene from its keyframe contact sheet, finding layout, clarity, pacing and accuracy problems, and producing concrete fixes. Use after rendering any scene, before calling it done.
+allowed-tools: Bash("${CLAUDE_PLUGIN_ROOT}/scripts/explainer" *)
 ---
+
+> **CLI:** run it as `"${CLAUDE_PLUGIN_ROOT}/scripts/explainer"` (it isn't on PATH). Wherever
+> these instructions, or the skill files you read, write `explainer …`, use that path.
 
 # Visual critique
 
