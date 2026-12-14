@@ -1,0 +1,24 @@
+[project]
+name = "explainer-kit"
+version = "0.1.0"
+description = "Runtime for paper-explainer: narrated Manim scenes, LaTeX-free equations, keyframe critique, stitching"
+authors = [
+    { name = "Kamal" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "kokoro-onnx>=0.6.1",
+    "manim>=0.22.1",
+    "matplotlib>=3.11.2",
+    "pymupdf>=2.2",
+    "pyyaml>=6.0.4",
+    "soundfile>=0.14.0",
+    "wordfreq>=3.1.1",
+]
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
+
+[project.scripts]
+explainer = "explainer_kit.cli:main"

@@ -1,0 +1,20 @@
+{
+  "name": "paper-explainer",
+  "displayName": "Paper Explainer",
+  "version": "0.2.0",
+  "description": "Turn any research paper into a narrated, 3Blue1Brown-style animated deep dive: story-first scripting with jargon checks, Manim animation with a directed camera, local neural voice, and render, critique and QA loops.",
+  "author": {
+    "name": "Kamal"
+  },
+  "license": "MIT",
+  "keywords": [
+    "research",
+    "papers",
+    "manim",
+    "animation",
+    "video",
+    "explainer",
+    "education",
+    "arxiv"
+  ]
+}

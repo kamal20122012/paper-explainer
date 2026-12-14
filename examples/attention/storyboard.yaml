@@ -1,0 +1,292 @@
+slug: attention-is-all-you-need
+title: Attention Is All You Need, rebuilt from scratch
+paper: 1706.03762
+voice: am_michael
+
+# Color is vocabulary: one concept, one color, whole video.
+colors:
+  query: BLUE
+  key: YELLOW
+  value: GREEN
+  it: ORANGE         # the pronoun we follow
+  animal: PURPLE     # its first referent
+  street: TEAL       # its second referent
+  rnn: RED           # the old way
+  position: PINK
+  system: INK        # the Transformer itself, encoder/decoder boxes, its result bars (neutral)
+  compute: INK       # GPU cores, "in parallel" pulses (neutral)
+  baseline: MUTED    # prior systems in charts
+  structure: SAND    # the "sentence structure" attention head
+  # Rules: heads other than the pronoun head (orange it-arcs) and structure head are neutral greys.
+  # Never use a concept color for decoration (e.g. no yellow highlight on softmax, no green GPU cores).
+
+running_example: "The animal didn't cross the street because it was too tired."
+# Lock: s04 to s06 use the same five words [animal, cross, street, it, tired.] and the same
+# score vector computed in s04 (it·animal = 2.48 -> 59% after softmax). "wide" appears only in the
+# hook and in the payoff beat at the end of qkv.
+anchor_words: [animal, street, tired, word, words, sentence, "it"]
+plain_words: [summarize, blunt, gpu's]
+glossary:
+  - term: attention
+    plain: "every word looks directly at every other word and decides how much each one matters"
+    intuition: "'it' looks back at the whole sentence and finds 'animal'"
+    weight: key
+    move: puzzle
+    first: before
+  - term: query
+    plain: "what a word is looking for"
+    intuition: "a search you type"
+    weight: support
+    move: analogy
+    first: qkv
+    aliases: [queries]
+  - term: key
+    plain: "what a word offers to be found by"
+    intuition: "the label on a folder"
+    weight: support
+    move: analogy
+    first: qkv
+    aliases: [keys]
+  - term: value
+    plain: "what a word hands over once it's picked"
+    intuition: "the folder's contents"
+    weight: support
+    move: analogy
+    first: qkv
+    aliases: [values]
+  - term: softmax
+    plain: "turn scores into shares that add up to 100%"
+    intuition: "2.48 becomes 59%"
+    weight: support
+    move: quiet-use
+    first: qkv
+  - term: multi-head
+    plain: "several attention patterns side by side, each free to notice something different"
+    intuition: "eight readers each underline different links"
+    weight: support
+    move: contrast
+    first: multihead
+    aliases: [heads, head]
+  - term: positional encoding
+    plain: "a fingerprint of each word's position, added to the word"
+    intuition: "waves of different speeds read at one spot"
+    weight: support
+    move: broken-version
+    first: position
+  - term: Transformer
+    plain: "the whole model built from these attention blocks"
+    intuition: "the paper's own Figure 1, now obvious"
+    weight: support
+    move: callback
+    first: hook
+  - term: GPU
+    plain: "a chip with thousands of small cores working at once"
+    intuition: "a grid where only one core lights up"
+    weight: familiar
+    first: before
+  - term: BLEU
+    plain: "a translation score: how closely the output matches human translations"
+    intuition: "higher is better"
+    weight: aside
+    first: results
+  - term: BERT
+    plain: "a later model built on the Transformer"
+    intuition: "one of its descendants"
+    weight: aside
+    first: results
+  - term: GPT
+    plain: "a later model built on the Transformer"
+    intuition: "one of its descendants"
+    weight: aside
+    first: results
+
+scenes:
+  - id: hook
+    file: scenes/s01_hook.py
+    class: Hook
+    beats:
+      - say: "The animal didn't cross the street because it was too tired."
+        visual: Sentence types on, word by word, centered.
+      - say: "What does 'it' mean here? You knew instantly. The animal."
+        visual: "'it' turns orange; a curved arrow reaches back to 'animal', which turns purple."
+      - say: "Now change one word. Because it was too wide."
+        visual: "'tired' morphs into 'wide'. Arrow fades."
+      - say: "And 'it' flips to the street. One word at the end changed the meaning of a word in the middle."
+        visual: "Arrow from 'it' now curves to 'street' (teal). 'wide' and 'street' pulse together."
+      - say: "To understand language, every word needs to be able to look at every other word, and decide which ones matter."
+        visual: Faint lines fan out from 'it' to every word, thickness = importance; 'street' thickest.
+      - say: "In 2017, eight researchers at Google built a model on exactly that idea, and almost nothing else."
+        visual: Sentence slides up and dims; paper title card appears with authors line and year.
+      - say: "That model, the Transformer, is the engine inside nearly every large language model today. Let's rebuild it from scratch."
+        visual: Title card shrinks into a single glowing 'Transformer' block; cut.
+
+  - id: before
+    file: scenes/s02_before.py
+    class: BeforeRNN
+    beats:
+      - say: "Before the Transformer, the best language models read like this. One word at a time, left to right."
+        visual: Sentence on a row; a red RNN cell box steps under each word in turn.
+      - say: "After each word, the model updates a single memory, a fixed-size list of numbers that has to summarize everything so far."
+        visual: A memory vector (column of cells) rides along with the cell, its colors updating at each step.
+      - say: "By the time it reaches 'it', the word 'animal' was six steps ago, squeezed through that same small memory again and again."
+        visual: "The purple contribution of 'animal' in the memory visibly fades step by step; counter shows 6 steps."
+      - say: "Problem one. Information from far back gets diluted."
+        visual: "Label 'Problem 1: long paths forget' appears left."
+      - say: "Problem two is worse for engineering. Step seven can't start until step six is done, so the work can't be spread across a GPU's thousands of cores."
+        visual: Chain of dependency arrows; a GPU grid of many tiny cores with only one lit at a time.
+      - say: "The paper puts it bluntly. This sequential nature precludes parallelization."
+        visual: Quote card from p.2 of the paper, key phrase underlined.
+      - say: "Researchers had already added a trick called attention, letting the model peek back at earlier words. But it was bolted onto the chain, not a replacement for it."
+        visual: Dashed peek arrows from the current cell back to earlier words, on top of the still-present chain.
+
+  - id: insight
+    file: scenes/s03_insight.py
+    class: KeyInsight
+    beats:
+      - say: "So here's the radical question. What if we delete the chain entirely, and keep only the attention?"
+        visual: Chain and cell dissolve, leaving just the words.
+      - say: "Every word looks at every other word, directly, in a single step."
+        visual: All-to-all arcs between words, drawn at once.
+      - say: "Nothing is six steps away anymore. 'It' and 'animal' are one hop apart."
+        visual: "Arc between 'it' and 'animal' highlighted; '1 step' label vs the old '6 steps' crossed out."
+      - say: "And since no word waits for another, all of these comparisons can happen at the same time."
+        visual: All arcs pulse simultaneously; GPU grid from before lights up fully.
+      - say: "But that raises the real question. How does a word decide where to look?"
+        visual: Arcs fade; big question mark above 'it'.
+
+  - id: qkv
+    file: scenes/s04_qkv.py
+    class: QueryKeyValue
+    beats:
+      - say: "Think of a library. You arrive with a question. Every book has a label on its spine, and contents inside."
+        visual: "Left: a question card. Right: three books with spine labels and contents."
+      - say: "The Transformer gives every word the same three things. A query. What am I looking for?"
+        visual: "Library fades. 'it' emits a blue vector labelled query."
+      - say: "A key. What do I have to offer? And a value. What I'll actually pass along if I'm chosen."
+        visual: Every word gets a small yellow key vector and green value vector beneath it.
+      - say: "These are just lists of numbers, made by multiplying each word's vector by three learned matrices."
+        visual: "x times W_Q = q, x times W_K = k, x times W_V = v, shown for one word."
+      - say: "To measure how well 'it' matches 'animal', multiply the query and the key entry by entry, and add it all up. That's a dot product."
+        visual: Query and key of animal side by side with 4 numbers each; products appear; sum = score.
+      - say: "Do that against every word, and you get a score for each one. 'Animal' scores highest."
+        visual: Bar chart of scores over the sentence; animal's bar tallest.
+      - say: "Softmax turns the scores into weights that are all positive and add up to one."
+        visual: Bars morph into percentages that sum to 100%.
+      - say: "Finally, blend the values using those weights. The new 'it' is now mostly made of 'animal'."
+        visual: Green value vectors scale by weight and flow into 'it'; 'it' takes on purple tint.
+      - say: "And our puzzle from the start? Swap 'tired' for 'wide'. Once 'it' has taken in the words around it, its query changes too. Now 'street' wins, and 'it' flips."
+        visual: "Keep the five words. 'tired.' morphs to 'wide.' (teal), its yellow key cells change; score bars re-animate so 'street' (teal) is tallest; the it-arc (orange) swings from 'animal' to 'street'; 'it' takes on teal."
+      - say: "In a real model this flip builds up over several layers, but every layer runs this same mechanism."
+        visual: "Small stack of 3 faint layer outlines appears behind the words, the arc brightening layer by layer; caption 'illustrative numbers'. Then 'wide' morphs back to 'tired.' for the next beat."
+      - say: "Nobody programmed that link. The matrices are learned from millions of example sentences, so the model discovers for itself what to look for."
+        visual: The three W matrices shimmer as if being trained; caption 'learned'.
+
+  - id: equation
+    file: scenes/s05_equation.py
+    class: TheEquation
+    beats:
+      - say: "Now we can read the formula from the paper. Every piece of it is something you've already seen."
+        spoken: "Now we can read the formula from the paper. Every piece of it is something you've already seen."
+        visual: Full attention equation written centered.
+      - say: "Stack every word's query into a matrix Q, and every key into K. Q times K transpose computes every score at once. A whole grid."
+        visual: Q (blue rows) times Kᵀ (yellow columns) produce a heatmap grid of scores.
+      - say: "That grid is the reason Transformers are fast. It's one big matrix multiplication, exactly what GPUs are built for."
+        visual: Grid fills all cells simultaneously; GPU icon.
+      - say: "Softmax, row by row, turns scores into weights. Multiplying by V blends the values."
+        visual: Each row of the heatmap normalizes; then times V (green).
+      - say: "One piece left. We divide by the square root of d k, the length of the key vectors."
+        spoken: "One piece left. We divide by the square root of d-k, the length of the key vectors."
+        visual: The √d_k term in the equation highlights.
+      - say: "In the paper, keys have 64 numbers. Add up 64 products and scores can get large, and softmax on large numbers collapses onto a single word."
+        visual: Softmax bar chart of 6 words goes spiky as scores scale up.
+      - say: "Then the gradients nearly vanish and learning stalls. Dividing by the square root of 64, which is 8, keeps the scores in a gentle range."
+        visual: Scores divided by 8; distribution relaxes; label '÷ √64 = ÷ 8'.
+
+  - id: multihead
+    file: scenes/s06_multihead.py
+    class: MultiHead
+    beats:
+      - say: "One attention pattern can only capture one kind of relationship at a time."
+        visual: One set of arcs over the sentence.
+      - say: "But words relate in many ways. 'It' cares about which noun it refers to. 'Cross' cares about who is crossing, and what is being crossed."
+        visual: Two different arc patterns in different colors.
+      - say: "So the Transformer runs eight attention heads side by side, each with its own query, key and value matrices."
+        visual: Eight small copies of the sentence, each with a differently colored arc pattern.
+      - say: "Each head is free to learn its own pattern. The paper's visualizations show heads that seem to resolve pronouns and follow sentence structure."
+        visual: Highlight two heads with labels 'pronouns' and 'structure'.
+      - say: "Their outputs are concatenated, then mixed back together by one more matrix."
+        visual: Eight colored output strips concatenate into one long vector, then a W_O box mixes it.
+      - say: "And because each head works with smaller vectors of 64 numbers, eight heads cost about the same as one big one."
+        visual: "8 × 64 = 512 shown as equal-width bars."
+
+  - id: position
+    file: scenes/s07_position.py
+    class: PositionalEncoding
+    beats:
+      - say: "There's a catch hiding in everything we've built. Attention has no idea what order the words are in."
+        visual: Sentence words shuffle; the arcs move with them.
+      - say: "Give it 'dog bites man' or 'man bites dog', and each word gets exactly the same result. Same words, same comparisons."
+        visual: Two sentences side by side, identical attention outputs marked equal.
+      - say: "The fix. Before anything else, add a position signal to every word's vector."
+        visual: Each word vector gets a purple position vector added to it.
+      - say: "The paper uses waves. Each dimension of the signal oscillates at a different frequency, from fast to very slow."
+        visual: Stack of sine waves of decreasing frequency; vertical line at a position.
+      - say: "Read across all the waves at one position, and you get a unique fingerprint, a bit like reading a clock with many hands."
+        visual: Vertical line slides; the column of wave values updates like a barcode.
+      - say: "The authors also tried simply learning position vectors, and got nearly identical results."
+        visual: "Small table note 'learned positions: nearly identical (Table 3, row E)'."
+
+  - id: assembly
+    file: scenes/s08_assembly.py
+    class: Assembly
+    beats:
+      - say: "We now have every piece. Let's assemble one Transformer layer."
+        visual: Empty layer outline.
+      - say: "Multi-head attention lets words gather information from each other."
+        visual: Attention block slides in.
+      - say: "Then a small feed-forward network processes each word on its own."
+        visual: Feed-forward block on top.
+      - say: "Around each part, a shortcut adds the input back to the output, followed by normalization. This keeps deep stacks trainable."
+        visual: Residual arrows wrap around each block; 'Add & Norm' bars.
+      - say: "Stack six of these layers, and you have the encoder, which reads the source sentence."
+        visual: Layer duplicates into a stack of 6.
+      - say: "The decoder is similar, but it writes the translation one word at a time, and its attention is masked so it can't peek at future words."
+        visual: Decoder stack appears; triangular mask over a small attention grid.
+      - say: "It also attends to the encoder's output. That's where the English sentence informs the German one."
+        visual: Arrows from encoder top into each decoder layer.
+      - say: "And now the famous diagram from the paper should read like a map of things you already understand."
+        visual: Crossfade to Figure 1 from the paper (paper/figures), blocks labelled with our colors.
+
+  - id: results
+    file: scenes/s09_results.py
+    class: Results
+    beats:
+      - say: "So, did throwing away recurrence actually work?"
+        visual: Question card.
+      - say: "On English to German translation, the big Transformer scored 28.4 BLEU, beating every previous result, including ensembles of models."
+        spoken: "On English to German translation, the big Transformer scored twenty-eight point four BLEU, beating every previous result, including ensembles of models."
+        visual: Bar chart, Transformer bar tallest, labelled 28.4.
+      - say: "On English to French, 41.8, a new record for a single model."
+        spoken: "On English to French, forty-one point eight, a new record for a single model."
+        visual: Second bar chart.
+      - say: "And it was cheap. Even the smaller base model beat every earlier system, ensembles included, for a fraction of their training compute."
+        visual: "Training-compute bars (Table 2 FLOPs, EN-DE, log scale): Transformer base highlighted (system color), ensembles muted and labelled; caption with the 3.5 days on 8 P100 GPUs for the big model."
+      - say: "Within a couple of years, the same building block powered BERT and GPT. Today it underlies most large language models."
+        visual: Timeline 2017 → 2018 BERT / GPT → today.
+      - say: "It isn't free. Every word compares itself with every other word, so the cost grows with the square of the length. Taming that has been a research field ever since."
+        visual: n×n grid growing as n grows; 'O(n²)' label.
+
+  - id: recap
+    file: scenes/s10_recap.py
+    class: Recap
+    beats:
+      - say: "Let's recap."
+        visual: Title.
+      - say: "Old models passed notes down a chain. Slow, and forgetful."
+        visual: Mini chain icon.
+      - say: "The Transformer lets every word look at every other word, using queries, keys, and values."
+        visual: Mini all-to-all icon with q/k/v colors.
+      - say: "Many heads look for different things, position waves restore order, and stacked layers make the whole machine."
+        visual: Mini heads, waves, stack icons in a row.
+      - say: "Attention, it turns out, really was almost all they needed."
+        visual: End card with paper title and arXiv id.

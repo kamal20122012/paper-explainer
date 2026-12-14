@@ -1,0 +1,16 @@
+{
+  "name": "paper-explainer",
+  "owner": {
+    "name": "Kamal"
+  },
+  "metadata": {
+    "description": "Animated, narrated deep-dive explainers for research papers."
+  },
+  "plugins": [
+    {
+      "name": "paper-explainer",
+      "source": "./",
+      "description": "Turn any research paper into a narrated, 3Blue1Brown-style animated deep dive."
+    }
+  ]
+}

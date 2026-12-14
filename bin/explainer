@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# paper-explainer CLI wrapper. Runs the bundled Python runtime through uv so
+# users never manage a virtualenv. The environment lives in a cache dir so it
+# survives plugin updates.
+set -euo pipefail
+SELF="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}" 2>/dev/null || echo "${BASH_SOURCE[0]}")")" && pwd)"
+RUNTIME="$SELF/../runtime"
+if ! command -v uv >/dev/null 2>&1; then
+  echo "paper-explainer needs uv (https://docs.astral.sh/uv/)." >&2
+  echo "  install: curl -LsSf https://astral.sh/uv/install.sh | sh   (or: brew install uv)" >&2
+  exit 127
+fi
+export UV_PROJECT_ENVIRONMENT="${PAPER_EXPLAINER_VENV:-$HOME/.cache/paper-explainer/venv}"
+export PYTHONWARNINGS="${PYTHONWARNINGS:-ignore::SyntaxWarning,ignore::UserWarning}"
+exec uv run --quiet --project "$RUNTIME" explainer "$@"
